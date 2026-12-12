@@ -1,0 +1,166 @@
+
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Riskuj! – SJL 7. ročník</title>
+<style>
+body {
+  margin:0; padding:20px; text-align:center;
+  font-family:Arial,sans-serif;
+  background:linear-gradient(135deg,#071b52,#164eaa);
+  color:white;
+}
+h1 {font-size:38px;color:#ffdf45}
+.score {font-size:25px;margin:20px}
+.board {
+  display:grid;grid-template-columns:repeat(5,1fr);
+  gap:8px;max-width:950px;margin:auto;
+}
+.cell {
+  background:#0879d1;border:2px solid #fff;
+  border-radius:10px;padding:20px 4px;
+  font-size:23px;font-weight:bold;color:#ffdf45;
+  cursor:pointer;
+}
+.category {background:#123a79;color:white;font-size:16px}
+.cell:disabled {background:#333;color:#888;cursor:default}
+button {cursor:pointer}
+#question {
+  display:none;max-width:650px;margin:25px auto;
+  background:white;color:#102b60;padding:25px;
+  border-radius:15px;
+}
+#question h2 {color:#0756ae}
+#answer {display:none;font-size:20px;color:#087c35;font-weight:bold}
+.controls button {
+  padding:12px 18px;margin:8px;border:0;
+  border-radius:8px;background:#ffcf32;font-weight:bold;
+}
+@media(max-width:600px){
+ .cell{padding:12px 2px;font-size:16px}
+ .category{font-size:11px}
+}
+</style>
+</head>
+<body>
+
+<h1>🎯 RISKUJ!</h1>
+<h2>Slovenský jazyk a literatúra – 7. ročník</h2>
+<div class="score">⭐ Body: <span id="score">0</span></div>
+
+<div class="board" id="board"></div>
+
+<div id="question">
+<h2 id="qtitle"></h2>
+<p id="qtext" style="font-size:22px"></p>
+<div id="answer"></div>
+<div class="controls">
+<button onclick="showAnswer()">Ukázať odpoveď</button>
+<button onclick="correct()">Správne + body</button>
+<button onclick="closeQuestion()">Zavrieť</button>
+</div>
+</div>
+
+<div class="controls">
+<button onclick="resetGame()">🔄 Nová hra</button>
+</div>
+
+<script>
+const data = [
+["VYBRANÉ SLOVÁ",[
+["Doplň: b__strý","Bystrý – y",100],
+["Doplň: s__korka","Sýkorka – ý",200],
+["Doplň: p__šný","Pyšný – y",300],
+["Doplň: jaz__k","Jazyk – y",400],
+["Vymenuj tri vybrané slová po B.","By, bývať, byt.",500]
+]],
+["SLOVNÉ DRUHY",[
+["Koľko máme slovných druhov?","Desať.",100],
+["Aký slovný druh je slovo krásny?","Prídavné meno.",200],
+["Aký slovný druh je slovo rýchlo?","Príslovka.",300],
+["Aký slovný druh je slovo päť?","Číslovka.",400],
+["Vymenuj všetkých desať slovných druhov.","Podstatné mená, prídavné mená, zámená, číslovky, slovesá, príslovky, predložky, spojky, častice a citoslovcia.",500]
+]],
+["PODSTATNÉ MENÁ",[
+["Aký rod má slovo stôl?","Mužský rod.",100],
+["Aký rod má slovo škola?","Ženský rod.",200],
+["V akom čísle je slovo deti?","Množné číslo.",300],
+["Urči pád: Idem do školy.","Genitív – druhý pád.",400],
+["Vymenuj všetkých šesť pádov.","Nominatív, genitív, datív, akuzatív, lokál, inštrumentál.",500]
+]],
+["SLOVESÁ",[
+["Čo vyjadrujú slovesá?","Činnosť, stav alebo dej.",100],
+["Urči osobu slovesa píšem.","Prvá osoba.",200],
+["V akom čase je sloveso behal?","Minulý čas.",300],
+["Urči číslo slovesa čítame.","Množné číslo.",400],
+["Aké gramatické kategórie určujeme pri slovesách?","Osoba, číslo a čas.",500]
+]],
+["LITERATÚRA",[
+["Čo je rozprávka?","Literárny žáner, v ktorom sa často vyskytujú nadprirodzené postavy a udalosti.",100],
+["Čo je bájka?","Krátky príbeh s ponaučením, často so zvieracími postavami.",200],
+["Kto napísal literárne dielo?","Autor.",300],
+["Čo je hlavná postava?","Postava, okolo ktorej sa sústreďuje dej.",400],
+["Čo je poézia?","Literatúra písaná vo veršoch.",500]
+]]
+];
+
+let score=0, current=null, used=[];
+
+function build(){
+ const board=document.getElementById("board");
+ board.innerHTML="";
+ data.forEach((cat,i)=>{
+  let title=document.createElement("div");
+  title.className="cell category";
+  title.textContent=cat[0];
+  board.appendChild(title);
+ });
+ for(let j=0;j<5;j++){
+  data.forEach((cat,i)=>{
+   let b=document.createElement("button");
+   b.className="cell";
+   b.textContent=(j+1)*100;
+   b.disabled=used.includes(i*5+j);
+   b.onclick=()=>openQuestion(i,j);
+   board.appendChild(b);
+  });
+ }
+}
+function openQuestion(i,j){
+ current={i,j};
+ let q=data[i][1][j];
+ document.getElementById("qtitle").textContent=data[i][0]+" – "+q[2]+" bodov";
+ document.getElementById("qtext").textContent=q[0];
+ document.getElementById("answer").textContent=q[1];
+ document.getElementById("answer").style.display="none";
+ document.getElementById("question").style.display="block";
+}
+function showAnswer(){
+ document.getElementById("answer").style.display="block";
+}
+function correct(){
+ if(current===null)return;
+ let index=current.i*5+current.j;
+ if(used.includes(index))return;
+ score+=data[current.i][1][current.j][2];
+ used.push(index);
+ document.getElementById("score").textContent=score;
+ closeQuestion();
+ build();
+}
+function closeQuestion(){
+ document.getElementById("question").style.display="none";
+ current=null;
+}
+function resetGame(){
+ if(!confirm("Naozaj chceš začať novú hru?"))return;
+ score=0;used=[];current=null;
+ document.getElementById("score").textContent=0;
+ closeQuestion();build();
+}
+build();
+</script>
+</body>
+</html>
